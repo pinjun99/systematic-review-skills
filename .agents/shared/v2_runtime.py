@@ -306,13 +306,14 @@ def resolve_issue(issue: Any, *, corrected_ref: str, dependency_graph: Any) -> d
     if result.get("status") != "OPEN":
         raise V2ContractError("only OPEN issues can be resolved")
     corrected_ref = _text(corrected_ref, "corrected_ref")
-    affected = affected_refs(result["owner_ref"], dependency_graph)
+    owner_ref = _text(result["owner_ref"], "owner_ref")
+    affected = affected_refs(owner_ref, dependency_graph)
     result.update(
         {
             "status": "RESOLVED",
             "corrected_ref": corrected_ref,
             "affected_refs": affected,
-            "stale_refs": [ref for ref in affected if ref != result["owner_ref"]],
+            "stale_refs": [ref for ref in affected if ref != owner_ref],
         }
     )
     return result

@@ -21,6 +21,9 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
   `ai_policy.paid_api_authorized`, as its error message says. The numbers `1`,
   `0`, `1.0`, and `0.0` used to pass and were returned unchanged, and a list
   or object raised a `TypeError` instead of a contract error (#47).
+- `resolve_issue` now strips whitespace from `owner_ref` before comparing it
+  with the affected references. A padded owner such as `" study:S1 "` used to
+  be listed in `stale_refs` even when nothing depended on it.
 
 ## [0.3.2] - 2026-12-04
 

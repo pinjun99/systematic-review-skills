@@ -185,6 +185,19 @@ class ImportAndCorrectionTests(unittest.TestCase):
         self.assertEqual({"decisions": source["decisions"]}, result["data"])
         self.assertFalse(result["provenance"]["approval_state_imported"])
 
+    def test_padded_owner_ref_is_not_reported_stale(self):
+        issue = register_issue({
+            "issue_id": "I1", "owner_ref": " study:S1 ", "finding": "Wrong unit",
+            "severity": "critical"
+        })
+        alone = resolve_issue(issue, corrected_ref="study:S1:v2", dependency_graph={})
+        self.assertEqual([], alone["stale_refs"])
+        with_dependent = resolve_issue(
+            issue, corrected_ref="study:S1:v2",
+            dependency_graph={"study:S1": ["dataset:D1"]},
+        )
+        self.assertEqual(["dataset:D1"], with_dependent["stale_refs"])
+
     def test_local_issue_invalidates_only_real_dependents(self):
         graph = {"study:S1": ["dataset:D1"], "dataset:D1": ["result:R1"],
                  "study:S2": ["dataset:D2"]}
