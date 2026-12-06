@@ -318,6 +318,20 @@ class CurrentStateTests(unittest.TestCase):
         entries = self.entries()
         self.assertEqual(current_state(entries), current_state(list(reversed(entries))))
 
+    def test_duplicate_sequence_is_rejected(self):
+        events = [
+            {
+                "sequence": 1,
+                "event": {"phase": "protocol", "event_type": "PACKAGE_LOCKED"},
+            },
+            {
+                "sequence": 1,
+                "event": {"phase": "protocol", "event_type": "STARTED"},
+            },
+        ]
+        with self.assertRaises(ExecutionControlError):
+            current_state(events)
+
 
 class CommandLineTests(unittest.TestCase):
     """The CLI is the only path that reaches real runs, so it is exercised."""

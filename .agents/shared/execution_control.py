@@ -356,12 +356,18 @@ def current_state(events: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     the record it summarises.
     """
     ordered: List[Tuple[int, Dict[str, Any]]] = []
+    seen = set()
     for index, entry in enumerate(events):
         if not isinstance(entry, dict):
             raise ExecutionControlError(f"events[{index}] must be an object")
         sequence = entry.get("sequence")
         if not isinstance(sequence, int) or isinstance(sequence, bool):
             raise ExecutionControlError(f"events[{index}].sequence must be an integer")
+        if sequence in seen:
+            raise ExecutionControlError(
+                f"events[{index}] has duplicate sequence {sequence}"
+            )
+        seen.add(sequence)
         event = entry.get("event")
         if not isinstance(event, dict):
             raise ExecutionControlError(f"events[{index}].event must be an object")
