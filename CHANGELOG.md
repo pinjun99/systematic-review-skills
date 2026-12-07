@@ -12,7 +12,7 @@ and this project uses [semantic versioning](https://semver.org/spec/v2.0.0.html)
 - The V2 scientific gate now blocks a benchmark run that supplies no
   screening decision for a case. A run with every decision missing used to
   score a perfect primary exclusion reason accuracy from an empty
-  denominator and pass the gate (#50).
+  denominator and pass the gate (#50; thanks @mir-ashiq, #53).
 - Evidence validation no longer accepts a whitespace-only page, section,
   table, figure, or paragraph as the source locator that full-text Tier 1 and
   Tier 2 evidence require. Booleans, empty lists, and objects no longer count
