@@ -1,0 +1,28 @@
+{
+  "fictional": true,
+  "note": "Illustrative decision only. The report, evidence excerpt and reviewer are fictional.",
+  "schema_version": "2.0",
+  "record_id": "FICTIONAL-S001-reviewer_a",
+  "study_id": "FICTIONAL-S001",
+  "stage": "full_text_screening",
+  "decision": "exclude",
+  "evidence_tier": 1,
+  "primary_reason_code": "WRONG_CONTEXT",
+  "eligibility_checklist": {
+    "concept": "met",
+    "context": "not_met"
+  },
+  "evidence": [
+    {
+      "source_id": "FICTIONAL-R001",
+      "text_span": "The pilot sessions took place in the school library.",
+      "page": 2,
+      "verified": true
+    }
+  ],
+  "confidence": 0.9,
+  "reviewer": {
+    "id": "fictional-reviewer_a",
+    "type": "ai"
+  }
+}

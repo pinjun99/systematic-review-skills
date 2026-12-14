@@ -70,6 +70,28 @@ For a real review, replace the invented content, complete the protocol with the
 protocol skill, and obtain M1 approval before search design. See the
 [user manual](../../docs/user-manual.md) and [CLI reference](../../docs/validators.md).
 
+## Screening resolution
+
+The two fictional reviewers disagree about whether the Lantern classroom
+study meets the classroom criterion. From the repository root, run:
+
+```bash
+records=examples/minimal-review/screening
+output_dir=$(mktemp -d)
+python3 .agents/shared/v2_screening.py "$records/reviewer_a.json" --reviewer-b "$records/reviewer_b.json" --output "$output_dir/disagreement.json"
+```
+
+The command exits 0 and prints JSON with `"state": "NEEDS_HUMAN"` and
+`"route": "REVIEWER_DISAGREEMENT"`.
+
+```bash
+python3 .agents/shared/v2_screening.py "$records/reviewer_a.json" --reviewer-b "$records/reviewer_b.json" --human "$records/human.json" --output "$output_dir/adjudication.json"
+```
+
+The fictional adjudicator determines that the main classroom study meets the
+criterion. The command exits 0 and prints JSON with `"state": "READY"`,
+`"route": "HUMAN_ADJUDICATION"`, and `"final_decision": "include"`.
+
 ## Fictional PRISMA figure
 
 `prisma_flow_counts.json` illustrates a possible flow ending in the single

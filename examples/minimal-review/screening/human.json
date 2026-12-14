@@ -1,0 +1,21 @@
+{
+  "fictional": true,
+  "note": "Illustrative decision only. The report, evidence excerpt and reviewer are fictional.",
+  "schema_version": "2.0",
+  "record_id": "FICTIONAL-S001-human",
+  "study_id": "FICTIONAL-S001",
+  "stage": "full_text_screening",
+  "decision": "include",
+  "evidence_tier": 0,
+  "primary_reason_code": null,
+  "eligibility_checklist": {
+    "concept": "met",
+    "context": "met"
+  },
+  "evidence": [],
+  "confidence": 0.9,
+  "reviewer": {
+    "id": "fictional-human",
+    "type": "human"
+  }
+}
