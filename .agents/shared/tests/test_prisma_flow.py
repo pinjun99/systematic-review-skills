@@ -355,6 +355,28 @@ class PrismaFlowTests(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertEqual(render(document, format), result.stdout)
 
+    def test_bundled_fictional_example_with_other_methods_renders(self):
+        directory = ROOT / "examples" / "minimal-review"
+        original = json.loads((directory / "prisma_flow_counts.json").read_text(encoding="utf-8"))
+        path = directory / "prisma_flow_counts_other_methods.json"
+        document = json.loads(path.read_text(encoding="utf-8"))
+        self.assertIs(True, document["fictional"])
+        self.assertEqual(original["flow_counts"], document["flow_counts"])
+        for format in FORMATS:
+            with self.subTest(format=format):
+                result = self.cli(path, "--format", format)
+                self.assertEqual(0, result.returncode, result.stderr)
+                visible = (
+                    " ".join(ET.fromstring(result.stdout).itertext())
+                    if format == "svg" else result.stdout
+                )
+                for expected in (
+                    "Identification of studies via other methods",
+                    "Studies included in review (n = 3)",
+                    "Reports of included studies (n = 4)",
+                ):
+                    self.assertIn(expected, visible)
+
 
 if __name__ == "__main__":
     unittest.main()
