@@ -28,7 +28,6 @@ import hashlib
 import inspect
 import io
 import json
-import os
 from pathlib import Path
 import re
 import shutil
@@ -48,7 +47,13 @@ import artifact_ref  # noqa: E402
 import workspace_lifecycle as wl  # noqa: E402
 
 
-LITERAL_ROOT = "/reviews/rev-a"
+def make_symlink(test, target, link):
+    try:
+        Path(link).symlink_to(target, target_is_directory=Path(target).is_dir())
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            test.skipTest("Windows runner does not grant symbolic-link privileges")
+        raise
 
 
 def ref(path: Path, role: str, *, status: str = "LOCKED") -> dict:
@@ -58,58 +63,60 @@ def ref(path: Path, role: str, *, status: str = "LOCKED") -> dict:
 class PathDerivationTests(unittest.TestCase):
     """Every workspace path is derived, never assembled by a caller."""
 
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve() / "reviews" / "rev-a"
+
     def test_known_answer_layout(self) -> None:
         self.assertEqual(
-            wl.review_manifest_path(LITERAL_ROOT),
-            Path("/reviews/rev-a/review_manifest.json"),
+            wl.review_manifest_path(str(self.root)),
+            self.root / "review_manifest.json",
         )
         self.assertEqual(
-            wl.ledger_path(LITERAL_ROOT),
-            Path("/reviews/rev-a/ledger/execution.jsonl"),
+            wl.ledger_path(str(self.root)),
+            self.root / "ledger/execution.jsonl",
         )
         self.assertEqual(
-            wl.state_path(LITERAL_ROOT),
-            Path("/reviews/rev-a/state/review_state.json"),
+            wl.state_path(str(self.root)),
+            self.root / "state/review_state.json",
         )
         self.assertEqual(
-            wl.phase_dir(LITERAL_ROOT, "phase-01"),
-            Path("/reviews/rev-a/runs/phase-01"),
+            wl.phase_dir(str(self.root), "phase-01"),
+            self.root / "runs/phase-01",
         )
         self.assertEqual(
-            wl.run_dir(LITERAL_ROOT, "phase-01", "run-001"),
-            Path("/reviews/rev-a/runs/phase-01/run-001"),
+            wl.run_dir(str(self.root), "phase-01", "run-001"),
+            self.root / "runs/phase-01/run-001",
         )
         self.assertEqual(
-            wl.run_outputs_dir(LITERAL_ROOT, "phase-01", "run-001"),
-            Path("/reviews/rev-a/runs/phase-01/run-001/outputs"),
+            wl.run_outputs_dir(str(self.root), "phase-01", "run-001"),
+            self.root / "runs/phase-01/run-001/outputs",
         )
         self.assertEqual(
-            wl.inputs_manifest_path(LITERAL_ROOT, "phase-01", "run-001"),
-            Path("/reviews/rev-a/runs/phase-01/run-001/inputs_manifest.json"),
+            wl.inputs_manifest_path(str(self.root), "phase-01", "run-001"),
+            self.root / "runs/phase-01/run-001/inputs_manifest.json",
         )
         self.assertEqual(
-            wl.run_manifest_path(LITERAL_ROOT, "phase-01", "run-001"),
-            Path("/reviews/rev-a/runs/phase-01/run-001/run_manifest.json"),
+            wl.run_manifest_path(str(self.root), "phase-01", "run-001"),
+            self.root / "runs/phase-01/run-001/run_manifest.json",
         )
         self.assertEqual(
-            wl.failure_manifest_path(LITERAL_ROOT, "phase-01", "run-001"),
-            Path("/reviews/rev-a/runs/phase-01/run-001/failure_manifest.json"),
+            wl.failure_manifest_path(str(self.root), "phase-01", "run-001"),
+            self.root / "runs/phase-01/run-001/failure_manifest.json",
         )
 
     def test_handoffs_live_outside_the_producer_run(self) -> None:
         handoff = wl.handoff_dir(
-            LITERAL_ROOT, "run-001", "systematic-review-protocol", "handoff-001"
+            str(self.root), "run-001", "systematic-review-protocol", "handoff-001"
         )
         self.assertEqual(
             handoff,
-            Path(
-                "/reviews/rev-a/handoffs/run-001/"
-                "systematic-review-protocol/handoff-001"
-            ),
+            self.root / "handoffs/run-001/systematic-review-protocol/handoff-001",
         )
         self.assertEqual(
             wl.handoff_manifest_path(
-                LITERAL_ROOT,
+                str(self.root),
                 "run-001",
                 "systematic-review-protocol",
                 "handoff-001",
@@ -118,7 +125,7 @@ class PathDerivationTests(unittest.TestCase):
         )
         # A producer run never contains the handoff it publishes.
         self.assertNotIn(
-            str(wl.run_dir(LITERAL_ROOT, "phase-01", "run-001")), str(handoff)
+            str(wl.run_dir(str(self.root), "phase-01", "run-001")), str(handoff)
         )
 
     def test_identifiers_must_be_one_safe_segment(self) -> None:
@@ -183,7 +190,7 @@ class ContainmentTests(unittest.TestCase):
 
     def test_symlinked_component_below_root_is_refused(self) -> None:
         (Path(self.root) / "runs").mkdir()
-        os.symlink(self.outside, str(Path(self.root) / "runs" / "phase-01"))
+        make_symlink(self, self.outside, str(Path(self.root) / "runs" / "phase-01"))
         with self.assertRaises(wl.WorkspaceLifecycleError) as caught:
             wl.assert_within_root(self.root, "runs/phase-01/run-001")
         self.assertIn("symlink", str(caught.exception))
@@ -192,7 +199,7 @@ class ContainmentTests(unittest.TestCase):
         # /tmp is itself a symlink on macOS; only components the workspace
         # owns are refused.
         derived = wl.run_dir(self.root, "phase-01", "run-001")
-        self.assertTrue(str(derived).endswith("runs/phase-01/run-001"))
+        self.assertTrue(derived.as_posix().endswith("runs/phase-01/run-001"))
 
     def test_producer_may_not_write_into_another_phase(self) -> None:
         allowed = wl.assert_producer_scope(
@@ -201,7 +208,7 @@ class ContainmentTests(unittest.TestCase):
             run_id="run-001",
             path="runs/phase-01/run-001/outputs/eligibility.json",
         )
-        self.assertTrue(str(allowed).endswith("outputs/eligibility.json"))
+        self.assertTrue(allowed.as_posix().endswith("outputs/eligibility.json"))
         for forbidden in (
             "runs/phase-10/run-001/outputs",
             "runs/phase-01/run-002/outputs",
@@ -266,7 +273,7 @@ class FailClosedWriteTests(unittest.TestCase):
     def test_records_are_not_read_through_a_symlink(self) -> None:
         real = wl.write_new_json(self.root, "record.json", {"a": 1})
         link = Path(self.root) / "alias.json"
-        os.symlink(str(real), str(link))
+        make_symlink(self, str(real), str(link))
         with self.assertRaises(wl.WorkspaceLifecycleError):
             wl.read_json(str(link))
         self.assertEqual(wl.read_json(str(real)), {"a": 1})
@@ -637,7 +644,7 @@ class VerificationTests(unittest.TestCase):
         real = Path(self.outside) / "real.json"
         real.write_text('{"real":true}', encoding="utf-8")
         link = self.outputs / "alias.json"
-        os.symlink(str(real), str(link))
+        make_symlink(self, str(real), str(link))
         aliased = dict(ref(real, "aliased"), path=str(link))
         with self.assertRaises(wl.WorkspaceLifecycleError) as caught:
             wl.verify_artifact_refs([aliased], root=self.root)
@@ -725,7 +732,7 @@ class VerificationTests(unittest.TestCase):
 
     def test_a_symlinked_run_directory_is_refused(self) -> None:
         link = Path(self.root) / "runs" / "phase-02"
-        os.symlink(self.outside, str(link))
+        make_symlink(self, self.outside, str(link))
         with self.assertRaises(wl.WorkspaceLifecycleError) as caught:
             wl.assert_run_directory_layout(str(link))
         self.assertIn("symlink", str(caught.exception))
@@ -1362,12 +1369,12 @@ class HandoffAndLegacyTests(CliHarness):
         )
 
         self.assertTrue(
-            near["handoff_dir"].endswith(
+            Path(near["handoff_dir"]).as_posix().endswith(
                 "handoffs/run-001/systematic-review-protocol/handoff-to-phase-02"
             )
         )
         self.assertTrue(
-            far["handoff_dir"].endswith(
+            Path(far["handoff_dir"]).as_posix().endswith(
                 "handoffs/run-001/systematic-review-full-text-retrieval/"
                 "handoff-to-phase-10"
             )

@@ -127,8 +127,8 @@ python3 .agents/install.py /path/to/review-project --uninstall
 python3 .agents/install.py /path/to/review-project --uninstall --force
 ```
 
-The installer, tests, and validators use the Python standard library. CI runs
-on Python 3.12.
+The installer, tests, and validators use the Python standard library. CI tests
+Python 3.10–3.13 on Ubuntu and Python 3.12 on Windows and macOS.
 
 ## Validate
 
