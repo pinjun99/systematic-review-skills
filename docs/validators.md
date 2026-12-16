@@ -344,3 +344,42 @@ exit **1**, emitting a single JSON object `{"error": "message"}` to stderr.
 Argument usage errors (including an unknown format) use argparse's normal
 stderr message and exit **2**. `--help` exits **0** without reading an input.
 Validation does not grant scientific approval.
+
+## `review_support.py`
+
+Classify a review's question type and framework into its deterministic Phase
+1→6 support status, bind explicit continuation approvals, and enforce the
+Phase 6 continuation gate. Every subcommand writes its JSON result to `--output`
+using exclusive file creation (existing files are never overwritten) and exits
+**0** on success or **2** on validation, authorization, or I/O errors (printing
+`review-support error: ...` to stderr; argparse usage errors also exit **2** with
+argparse's own stderr message).
+
+### `classify`
+
+Classify a question type and framework (with optional `--evidence-conditions PATH`
+reading a UTF-8 file containing a JSON object) and write the hash-bound support
+artifact:
+
+```bash
+python3 .agents/shared/review_support.py classify --question-type exposure --framework PECO --output support.json
+```
+
+### `authorize`
+
+Bind a `REVIEW_SUPPORT_CONTINUATION_APPROVAL` receipt (`approval.json`, bound to
+`support.json`'s `support_artifact_hash`) to a partial or unsupported support
+artifact so the branch can pass Phase 6:
+
+```bash
+python3 .agents/shared/review_support.py authorize --support support.json --approval approval.json --output authorized_support.json
+```
+
+### `enforce-phase6`
+
+Evaluate the Phase 6 gate on a support artifact; allows `END_TO_END_SUPPORTED`
+or explicitly authorized branches and exits **2** otherwise:
+
+```bash
+python3 .agents/shared/review_support.py enforce-phase6 --support authorized_support.json --output phase6_gate.json
+```

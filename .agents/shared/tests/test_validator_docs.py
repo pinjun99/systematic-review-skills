@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = {
     "v2_runtime.py", "v2_screening.py", "v2_corrections.py",
     "workspace_lifecycle.py", "audit_policy.py", "execution_control.py",
-    "prisma_flow.py",
+    "prisma_flow.py", "review_support.py",
 }
 
 
